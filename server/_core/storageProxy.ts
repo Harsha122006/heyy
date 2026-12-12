@@ -1,5 +1,22 @@
-import type { Express } from "express";
+import type { Express, Response } from "express";
 import { ENV } from "./env";
+
+export async function proxySignedStorageAsset(res: Response, url: string) {
+  const assetResp = await fetch(url);
+  if (!assetResp.ok) {
+    const body = await assetResp.text().catch(() => "");
+    console.error(`[StorageProxy] signed asset error: ${assetResp.status} ${body}`);
+    res.status(502).send("Storage asset error");
+    return;
+  }
+
+  const contentType = assetResp.headers.get("content-type");
+  if (contentType) res.set("Content-Type", contentType);
+  const contentLength = assetResp.headers.get("content-length");
+  if (contentLength) res.set("Content-Length", contentLength);
+  res.set("Cache-Control", "no-store");
+  res.status(200).send(Buffer.from(await assetResp.arrayBuffer()));
+}
 
 export function registerStorageProxy(app: Express) {
   app.get(["/manus-storage/*", "/api/manus-storage/*"], async (req, res) => {
@@ -38,8 +55,9 @@ export function registerStorageProxy(app: Express) {
         return;
       }
 
-      res.set("Cache-Control", "no-store");
-      res.redirect(307, url);
+      // Keep the asset same-origin so browser fetches used by analysis and
+      // sharing are not rejected after a signed CloudFront redirect.
+      await proxySignedStorageAsset(res, url);
     } catch (err) {
       console.error("[StorageProxy] failed:", err);
       res.status(502).send("Storage proxy error");
