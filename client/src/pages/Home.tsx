@@ -72,10 +72,14 @@ type FitCheckResult = {
   coverage: { visible_categories: string[]; unavailable_categories: string[] };
 };
 
-const HERO_IMAGE = "/manus-storage/fitcheck-hero_ef1eb9dc.jpg";
-const FRAME_TWO = "/manus-storage/fitcheck-frame-02_3a69fa34.jpg";
-const FRAME_THREE = "/manus-storage/fitcheck-frame-03_bdf116c6.jpg";
-const MARK_IMAGE = "/manus-storage/fitcheck-mark_9e62fd59.png";
+const HERO_IMAGE = "/api/manus-storage/fitcheck-hero_ef1eb9dc.jpg";
+const FRAME_TWO = "/api/manus-storage/fitcheck-frame-02_3a69fa34.jpg";
+const FRAME_THREE = "/api/manus-storage/fitcheck-frame-03_bdf116c6.jpg";
+const MARK_IMAGE = "/api/manus-storage/fitcheck-mark_9e62fd59.png";
+
+function normalizeStorageUrl(url: string) {
+  return url.replace(/^\/manus-storage\//, "/api/manus-storage/");
+}
 
 const categories: Category[] = [
   { label: "Color coordination", key: "COLOR / 01", score: 9.1, note: "olive + cream balance" },
@@ -155,7 +159,7 @@ function mapPersistedHistory(rows: PersistedHistoryRow[]): HistoryItem[] {
     date: new Date(row.outfit.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric" }).toUpperCase(),
     score: ((row.analysis?.overallScore ?? 0) / 10).toFixed(1),
     vibe: row.outfit.category || row.analysis?.verdict || "saved look",
-    image: row.outfit.imageUrl,
+    image: normalizeStorageUrl(row.outfit.imageUrl),
   }));
 }
 
@@ -687,7 +691,7 @@ export default function Home() {
     const row = selectedHistoryQuery.data as PersistedHistoryRow;
     const result = persistedRowToResult(row);
     if (!result) return;
-    setPreviewUrl(row.outfit.imageUrl);
+    setPreviewUrl(normalizeStorageUrl(row.outfit.imageUrl));
     setLiveResult(result);
     setSaved(true);
     setStage("results");

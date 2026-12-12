@@ -4,7 +4,7 @@
  */
 import { ArrowLeft, ArrowUpRight, ScanLine } from "lucide-react";
 
-const MARK_IMAGE = "/manus-storage/fitcheck-mark_9e62fd59.png";
+const MARK_IMAGE = "/api/manus-storage/fitcheck-mark_9e62fd59.png";
 
 function CropMarks() {
   return (
