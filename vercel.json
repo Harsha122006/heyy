@@ -3,7 +3,7 @@
   "version": 2,
   "builds": [
     {
-      "src": "api/[...path].ts",
+      "src": "api/[...path].js",
       "use": "@vercel/node",
       "config": {
         "maxDuration": 60
@@ -21,7 +21,7 @@
   "routes": [
     {
       "src": "/api/(.*)",
-      "dest": "/api/[...path].ts"
+      "dest": "/api/[...path].js"
     },
     {
       "handle": "filesystem"
