@@ -1,19 +1,8 @@
-import type { Request, Response } from "express";
 import { createApiApp } from "../server/apiApp";
 
-// Vercel serves the Vite bundle as static output. The function only needs the
-// API/auth/storage middleware; avoiding frontend serving also keeps Vite-only
-// modules out of the serverless compilation path.
-const appPromise = Promise.resolve(createApiApp().app);
+// Vercel serves the Vite bundle as static output. Export the API-only
+// Express app directly so @vercel/node can invoke it using its native
+// Express adapter without a second async handler wrapper.
+const app = createApiApp().app;
 
-export default async function handler(req: Request, res: Response) {
-  try {
-    const app = await appPromise;
-    return app(req, res);
-  } catch (error) {
-    console.error("[Vercel API] request failed", error);
-    if (!res.headersSent) {
-      res.status(500).json({ error: "Production API initialization failed" });
-    }
-  }
-}
+export default app;
