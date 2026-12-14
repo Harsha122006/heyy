@@ -13,8 +13,8 @@
       "src": "package.json",
       "use": "@vercel/static-build",
       "config": {
-        "distDir": "dist/public",
-        "zeroConfig": true
+        "buildCommand": "pnpm exec vite build",
+        "distDir": "dist/public"
       }
     }
   ],
