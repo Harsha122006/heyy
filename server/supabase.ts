@@ -1,12 +1,23 @@
 /** Server-only Supabase REST adapter. Secrets never reach browser code. */
-export const supabaseConfigured = () => Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY && process.env.SUPABASE_ANON_KEY);
+function serviceKey() {
+  if (process.env.SUPABASE_SERVICE_ROLE_KEY) return process.env.SUPABASE_SERVICE_ROLE_KEY;
+  // Compatibility with the production variable originally saved as API_KEY.
+  // Only recognize Supabase secret keys, never forward an unrelated API key.
+  const candidate = process.env.API_KEY ?? "";
+  if (candidate.startsWith("sb_secret_")) return candidate;
+  try {
+    if (candidate.startsWith("eyJ") && JSON.parse(Buffer.from(candidate.split(".")[1], "base64url").toString()).role === "service_role") return candidate;
+  } catch { /* invalid key */ }
+  return "";
+}
+export const supabaseConfigured = () => Boolean(process.env.SUPABASE_URL && serviceKey() && process.env.SUPABASE_ANON_KEY);
 function baseUrl() {
   const url = new URL(process.env.SUPABASE_URL || "");
   if (url.protocol !== "https:" || url.username || url.password || url.pathname !== "/") throw new Error("Invalid SUPABASE_URL");
   return url.origin;
 }
 export async function supabaseRequest(path: string, init: RequestInit = {}, publicAuth = false) {
-  const key = publicAuth ? process.env.SUPABASE_ANON_KEY : process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const key = publicAuth ? process.env.SUPABASE_ANON_KEY : serviceKey();
   if (!key || !supabaseConfigured()) throw new Error("Supabase is not configured");
   const headers = new Headers(init.headers);
   headers.set("apikey", key);

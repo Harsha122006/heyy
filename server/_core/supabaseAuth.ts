@@ -12,9 +12,25 @@ const credentials = z.object({
   password: z.string().min(8).max(128),
   mode: z.enum(["signin","signup"]),
 });
+let statusCache: { expires: number; ready: boolean } | undefined;
+async function checkAccountServices() {
+  if (!supabaseConfigured() || ENV.cookieSecret.length < 32) return false;
+  if (statusCache && statusCache.expires > Date.now()) return statusCache.ready;
+  let ready = false;
+  try {
+    const [db, bucket, auth] = await Promise.all([
+      supabaseRequest("/rest/v1/fitcheck_users?select=id&limit=0"),
+      supabaseRequest("/storage/v1/bucket/fitcheck-outfits"),
+      supabaseRequest("/auth/v1/settings", {}, true),
+    ]);
+    ready = db.ok && bucket.ok && auth.ok && (await bucket.json()).public === false;
+  } catch { /* Never return provider errors or private data. */ }
+  statusCache = { expires: Date.now() + (ready ? 60000 : 10000), ready };
+  return ready;
+}
 export function registerSupabaseAuth(app: Express) {
-  app.get("/api/auth/status", (_req, res) => {
-    res.set("Cache-Control","no-store").json({ ready: supabaseConfigured() && ENV.cookieSecret.length >= 32 });
+  app.get("/api/auth/status", async (_req, res) => {
+    res.set("Cache-Control","no-store").json({ ready: await checkAccountServices() });
   });
   app.post("/api/auth/password", async (req, res) => {
     res.set("Cache-Control","no-store");
