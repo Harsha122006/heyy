@@ -1,4 +1,4 @@
-import { COOKIE_NAME } from "@shared/const";
+import { COOKIE_NAME } from "../shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
@@ -73,16 +73,17 @@ function cachedAnalysisToResult(cached: NonNullable<Awaited<ReturnType<typeof fi
   };
 }
 
-async function analyzeWithAbort(ctx: Pick<TrpcContext, "req">, input: z.infer<typeof analysisInput>) {
+async function analyzeWithAbort(ctx: Pick<TrpcContext, "req" | "res">, input: z.infer<typeof analysisInput>) {
   const controller = new AbortController();
   const onAborted = () => controller.abort();
   ctx.req.once("aborted", onAborted);
-  ctx.req.once("close", onAborted);
+  const onClosed = () => { if (!ctx.res.writableEnded) controller.abort(); };
+  ctx.res.once("close", onClosed);
   try {
     return await analyzeFitWithGemini({ ...input, signal: controller.signal });
   } finally {
     ctx.req.off("aborted", onAborted);
-    ctx.req.off("close", onAborted);
+    ctx.res.off("close", onClosed);
   }
 }
 

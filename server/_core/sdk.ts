@@ -1,5 +1,5 @@
-import { AXIOS_TIMEOUT_MS, COOKIE_NAME, ONE_YEAR_MS, decodeOAuthState } from "@shared/const";
-import { ForbiddenError } from "@shared/_core/errors";
+import { AXIOS_TIMEOUT_MS, COOKIE_NAME, ONE_YEAR_MS, decodeOAuthState } from "../../shared/const";
+import { ForbiddenError } from "../../shared/_core/errors";
 import axios, { type AxiosInstance } from "axios";
 import { parse as parseCookieHeader } from "cookie";
 import type { Request } from "express";
@@ -7,6 +7,7 @@ import { SignJWT, jwtVerify } from "jose";
 import type { User } from "../../drizzle/schema";
 import * as db from "../db";
 import { ENV } from "./env";
+import { supabaseConfigured } from "../supabase";
 import type {
   ExchangeTokenRequest,
   ExchangeTokenResponse,
@@ -155,6 +156,7 @@ class SDKServer {
 
   private getSessionSecret() {
     const secret = ENV.cookieSecret;
+    if (secret.length < 32) throw new Error("Secure JWT_SECRET is required");
     return new TextEncoder().encode(secret);
   }
 
@@ -170,8 +172,8 @@ class SDKServer {
     return this.signSession(
       {
         openId,
-        appId: ENV.appId,
-        name: options.name || "",
+        appId: supabaseConfigured() ? "fitcheck-supabase" : ENV.appId,
+        name: options.name || "FitCheck member",
       },
       options
     );
@@ -214,7 +216,8 @@ class SDKServer {
       if (
         !isNonEmptyString(openId) ||
         !isNonEmptyString(appId) ||
-        !isNonEmptyString(name)
+        !isNonEmptyString(name) ||
+        appId !== (supabaseConfigured() ? "fitcheck-supabase" : ENV.appId)
       ) {
         console.warn("[Auth] Session payload missing required fields");
         return null;
@@ -290,6 +293,7 @@ class SDKServer {
     let user = await db.getUserByOpenId(sessionUserId);
 
     // If user not in DB, sync from OAuth server automatically
+    if (!user && supabaseConfigured()) throw ForbiddenError("User not found");
     if (!user) {
       try {
         const userInfo = await this.getUserInfoWithJwt(sessionToken ?? "");

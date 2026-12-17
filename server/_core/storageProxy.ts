@@ -1,5 +1,7 @@
 import type { Express, Response } from "express";
 import { ENV } from "./env";
+import { sdk } from "./sdk";
+import { supabaseConfigured, supabaseRequest, storagePath } from "../supabase";
 
 export async function proxySignedStorageAsset(res: Response, url: string) {
   const assetResp = await fetch(url);
@@ -25,6 +27,24 @@ export function registerStorageProxy(app: Express) {
       res.status(400).send("Missing storage key");
       return;
     }
+
+    // Outfit photos are private to their authenticated owner, even when URLs are guessed.
+    if (key.startsWith("outfits/")) {
+      const user = await sdk.authenticateRequest(req).catch(() => null);
+      if (!user || !key.startsWith(`outfits/${user.id}/`) || key.split("/").some(p => !p || p === "." || p === "..")) {
+        res.status(404).send("Image not found"); return;
+      }
+      if (supabaseConfigured()) {
+        try {
+          const asset = await supabaseRequest(storagePath(key).replace("/object/", "/object/authenticated/"));
+          if (!asset.ok) { res.status(404).send("Image not found"); return; }
+          const mime = asset.headers.get("content-type") ?? "";
+          if (!["image/jpeg", "image/png", "image/webp"].includes(mime.split(";")[0])) { res.status(415).send("Unsupported image"); return; }
+          res.set("Content-Type", mime).set("Cache-Control", "private, no-store").set("X-Content-Type-Options", "nosniff");
+          res.send(Buffer.from(await asset.arrayBuffer())); return;
+        } catch { res.status(502).send("Image unavailable"); return; }
+      }
+    } else if (supabaseConfigured()) { res.status(404).send("Image not found"); return; }
 
     if (!ENV.forgeApiUrl || !ENV.forgeApiKey) {
       res.status(500).send("Storage proxy not configured");

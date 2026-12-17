@@ -1,6 +1,7 @@
 import express from "express";
 import { createServer, type Server } from "http";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
+import { registerSupabaseAuth } from "./_core/supabaseAuth";
 import { registerOAuthRoutes } from "./_core/oauth";
 import { registerStorageProxy } from "./_core/storageProxy";
 import { appRouter } from "./routers";
@@ -16,6 +17,7 @@ export async function createApp(options: { development?: boolean; server?: Serve
   app.use(express.urlencoded({ limit: "2mb", extended: true }));
   registerStorageProxy(app);
   registerOAuthRoutes(app);
+  registerSupabaseAuth(app);
   app.use(
     "/api/trpc",
     createExpressMiddleware({

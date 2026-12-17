@@ -1,4 +1,5 @@
 import type { CookieOptions, Request } from "express";
+import { supabaseConfigured } from "../supabase";
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
 
@@ -42,7 +43,7 @@ export function getSessionCookieOptions(
   return {
     httpOnly: true,
     path: "/",
-    sameSite: "none",
+    sameSite: supabaseConfigured() ? "lax" : "none",
     secure: isSecureRequest(req),
   };
 }

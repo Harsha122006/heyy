@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ENV } from "./_core/env";
+import { invokeGeminiVision } from "./_core/geminiVision";
 import { invokeLLM } from "./_core/llm";
 
 const MAX_IMAGE_DATA_LENGTH = 750_000;
@@ -299,20 +300,25 @@ export async function analyzeFitWithGemini({ imageDataUrl, category, signal }: {
   };
   logDiagnostic("analysis_start", diagnostic);
 
-  if (!ENV.forgeApiKey) throw new FitCheckError("INVALID_API_KEY", "AI service configuration error.");
+  if (!ENV.geminiApiKey && !ENV.forgeApiKey) throw new FitCheckError("INVALID_API_KEY", "AI service configuration error.");
   const occasion = normalizeOccasion(category);
   const occasionHint = `Selected occasion: ${occasion}. Evaluate clothing suitability for this context using these criteria: ${OCCASION_CRITERIA[occasion]}. The occasion must affect the occasion_suitability score and overall score only when the visible clothing genuinely fits the context. Different fashion is not automatically inappropriate.`;
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), ENV.geminiTimeoutMs);
   const onExternalAbort = () => controller.abort();
   signal?.addEventListener("abort", onExternalAbort, { once: true });
+  if (signal?.aborted) controller.abort();
   diagnostic.timeout_ms = ENV.geminiTimeoutMs;
   try {
     let parsedResult: FitCheckResult | null = null;
     let parseRecoveryCount = 0;
     while (parseRecoveryCount < 2 && !parsedResult) {
       const geminiStartedAt = performance.now();
-      const response = await invokeLLM({
+      const response = ENV.geminiApiKey ? await invokeGeminiVision({
+        apiKey: ENV.geminiApiKey, model: ENV.geminiModel, mimeType, data,
+        systemInstruction, prompt: occasionHint + "\nAnalyze only the main person’s visible outfit. Return the requested JSON.",
+        schema: fitCheckResponseSchema as Record<string, unknown>, signal: controller.signal,
+      }) : await invokeLLM({
         model: ENV.geminiModel,
         signal: controller.signal,
             maxTokens: 3200,

@@ -72,10 +72,10 @@ type FitCheckResult = {
   coverage: { visible_categories: string[]; unavailable_categories: string[] };
 };
 
-const HERO_IMAGE = "/api/manus-storage/fitcheck-hero_ef1eb9dc.jpg";
-const FRAME_TWO = "/api/manus-storage/fitcheck-frame-02_3a69fa34.jpg";
-const FRAME_THREE = "/api/manus-storage/fitcheck-frame-03_bdf116c6.jpg";
-const MARK_IMAGE = "/api/manus-storage/fitcheck-mark_9e62fd59.png";
+const HERO_IMAGE = "/fitcheck/hero.jpg";
+const FRAME_TWO = "/fitcheck/frame-02.jpg";
+const FRAME_THREE = "/fitcheck/frame-03.jpg";
+const MARK_IMAGE = "/fitcheck/mark.svg";
 
 function normalizeStorageUrl(url: string) {
   return url.replace(/^\/manus-storage\//, "/api/manus-storage/");
@@ -292,6 +292,7 @@ function RatingReveal({ score }: { score: number }) {
 }
 
 function HomeView({
+  isDemo,
   onDevelop,
   onSample,
   onHistory,
@@ -305,6 +306,7 @@ function HomeView({
   onGallery: () => void;
   onCamera: () => void;
   recentItems: HistoryItem[];
+  isDemo: boolean;
 }) {
   return (
     <section className="home-view">
@@ -344,7 +346,7 @@ function HomeView({
       </div>
 
       <section className="recent-fits" aria-labelledby="recent-fits-title">
-        <div className="recent-heading"><h2 id="recent-fits-title">Recent fits</h2><button className="recent-see-all" onClick={onHistory}>See all <ArrowUpRight size={14} /></button></div>
+        <div className="recent-heading"><h2 id="recent-fits-title">{isDemo ? "Sample fits" : "Recent fits"}</h2><button className="recent-see-all" onClick={onHistory}>See all <ArrowUpRight size={14} /></button></div>
         <div className="recent-fit-list">
           {recentItems.length === 0 ? <p className="history-empty">No saved fits yet.</p> : recentItems.slice(0, 3).map((item) => (
             <button className="recent-fit-card" key={item.id} onClick={onHistory}>
@@ -366,7 +368,7 @@ function HomeView({
         <div className="hero-frame-wrap">
           <div className="hero-frame">
             <CropMarks />
-            <img src={HERO_IMAGE} alt="A full outfit in a mirror, ready for a FitCheck" />
+            <img src={HERO_IMAGE} alt="Sample outfit ready for a FitCheck" />
             <div className="frame-grain" />
             <span className="frame-registration">●</span>
           </div>
@@ -837,7 +839,7 @@ export default function Home() {
         <div className="header-brand-wrap"><button className={`brand-button ${menuOpen ? "is-open" : ""}`} onClick={(event) => { event.stopPropagation(); setMenuOpen((current) => !current); }} aria-label="Open FitCheck menu" aria-expanded={menuOpen}><FitMark /></button>{menuOpen && <HeaderMenu user={user} onClose={() => setMenuOpen(false)} onFeedback={() => setFeedbackOpen(true)} />}</div>
         {stage !== "home" && <nav className="topnav" aria-label="Primary navigation">
           <button className={stage !== "history" ? "is-active" : ""} onClick={startOver}>Workbench</button>
-          <button className={stage === "history" ? "is-active" : ""} onClick={() => { setSelectedHistoryId(null); setStage("history"); }}>Archive <span className="nav-count">14</span></button>
+          <button className={stage === "history" ? "is-active" : ""} onClick={() => { setSelectedHistoryId(null); setStage("history"); }}>Archive <span className="nav-count">{visibleHistory.length}</span></button>
         </nav>}
         <div className="topbar-tools">
           {!user && <button className="topbar-new-fit" onClick={() => startLogin()}><LogIn size={14} /> Sign in</button>}
@@ -848,7 +850,7 @@ export default function Home() {
 
       <main>
         <AnimatePresence mode="wait" initial={false}>
-          {stage === "home" && <motion.div key="home" initial={{ opacity: 0, y: 8, scale: 0.995 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6, scale: 0.998 }} transition={{ duration: 0.32, ease: [0.23, 1, 0.32, 1] }}><HomeView recentItems={visibleHistory} onDevelop={() => setStage("preview")} onSample={useSample} onHistory={() => { setSelectedHistoryId(null); setStage("history"); }} onGallery={() => { inputRef.current?.click(); setStage("preview"); }} onCamera={() => { cameraInputRef.current?.click(); setStage("preview"); }} /></motion.div>}
+          {stage === "home" && <motion.div key="home" initial={{ opacity: 0, y: 8, scale: 0.995 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6, scale: 0.998 }} transition={{ duration: 0.32, ease: [0.23, 1, 0.32, 1] }}><HomeView isDemo={!user} recentItems={visibleHistory} onDevelop={() => setStage("preview")} onSample={useSample} onHistory={() => { setSelectedHistoryId(null); setStage("history"); }} onGallery={() => { inputRef.current?.click(); setStage("preview"); }} onCamera={() => { cameraInputRef.current?.click(); setStage("preview"); }} /></motion.div>}
           {stage === "preview" && <motion.div key="preview" initial={{ opacity: 0, y: 14, scale: 0.995 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -10, scale: 0.998 }} transition={{ duration: 0.34, ease: [0.23, 1, 0.32, 1] }}><PreviewView photo={previewUrl} fileName={fileName} dragActive={dragActive} onChoose={() => inputRef.current?.click()} onCameraChoose={() => cameraInputRef.current?.click()} onDrop={handleDrop} onDevelop={submitForAnalysis} onRetake={() => { setPreviewUrl(null); setSelectedFile(null); setFileName("frame_014.jpg"); setCategory(""); setAnalysisError(null); }} setDragActive={setDragActive} category={category} setCategory={setCategory} analysisError={analysisError} /></motion.div>}
           {stage === "analyzing" && <motion.div key="analyzing" initial={{ opacity: 0, scale: 0.995 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 1.002 }} transition={{ duration: 0.3, ease: [0.23, 1, 0.32, 1] }}><AnalyzingView photo={photo} messageIndex={analysisIndex} /></motion.div>}
           {stage === "results" && <motion.div key="results" initial={{ opacity: 0, y: 18, scale: 0.992 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.42, ease: [0.23, 1, 0.32, 1] }}><PremiumResultsView photo={photo} result={liveResult} saved={saved} onSave={handleSave} onShare={share} onAgain={() => setStage("preview")} /></motion.div>}

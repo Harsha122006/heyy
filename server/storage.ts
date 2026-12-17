@@ -4,6 +4,7 @@
 // the platform-reserved /manus-storage/* redirect gateway.
 
 import { ENV } from "./_core/env";
+import { supabaseConfigured, supabaseRequest, storagePath } from "./supabase";
 
 function getForgeConfig() {
   const forgeUrl = ENV.forgeApiUrl;
@@ -34,8 +35,14 @@ export async function storagePut(
   data: Buffer | Uint8Array | string,
   contentType = "application/octet-stream",
 ): Promise<{ key: string; url: string }> {
-  const { forgeUrl, forgeKey } = getForgeConfig();
   const key = appendHashSuffix(normalizeKey(relKey));
+  if (supabaseConfigured()) {
+    const body = new Blob([typeof data === "string" ? data : new Uint8Array(data)], { type: contentType });
+    const response = await supabaseRequest(storagePath(key), { method: "POST", headers: { "Content-Type": contentType, "x-upsert": "false" }, body });
+    if (!response.ok) throw new Error(`Private storage upload failed (${response.status})`);
+    return { key, url: `/api/manus-storage/${key}` };
+  }
+  const { forgeUrl, forgeKey } = getForgeConfig();
 
   // 1. Get presigned PUT URL from Forge
   const presignUrl = new URL("v1/storage/presign/put", forgeUrl + "/");
