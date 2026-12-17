@@ -23,6 +23,7 @@ export async function invokeGeminiVision(input: {
           responseMimeType: "application/json",
           responseJsonSchema: input.schema,
           maxOutputTokens: 4096,
+          ...(model === "gemini-3.1-flash-lite" ? { thinkingConfig: { thinkingLevel: "minimal" } } : {}),
         },
       }),
     },

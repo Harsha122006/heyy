@@ -8,8 +8,8 @@ export const ENV = {
   forgeApiUrl: process.env.BUILT_IN_FORGE_API_URL ?? "",
   forgeApiKey: process.env.BUILT_IN_FORGE_API_KEY ?? "",
   geminiApiKey: process.env.GEMINI_API_KEY ?? "",
-  geminiModel: process.env.GEMINI_MODEL ?? (process.env.GEMINI_API_KEY ? "gemini-flash-latest" : "gemini-3-flash-preview"),
-  // The provider commonly completes valid structured outfit reads in 9–13s.
+  geminiModel: process.env.GEMINI_MODEL ?? (process.env.GEMINI_API_KEY ? "gemini-3.1-flash-lite" : "gemini-3-flash-preview"),
+  // Allow for variable provider latency while staying below the function limit.
   // Keep the timeout bounded, but leave enough headroom for normal variance.
-  geminiTimeoutMs: Number(process.env.GEMINI_TIMEOUT_MS ?? 25_000),
+  geminiTimeoutMs: Number(process.env.GEMINI_TIMEOUT_MS ?? 45_000),
 };
