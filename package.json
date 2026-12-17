@@ -11,7 +11,7 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "db:push": "drizzle-kit generate && drizzle-kit migrate",
-    "build:api": "esbuild server/vercelHandler.ts --bundle --packages=external --platform=node --target=node22 --format=cjs --minify --footer:js='module.exports = module.exports.default;' --outfile=api/index.js"
+    "build:api": "esbuild server/vercelHandler.ts --bundle --platform=node --target=node22 --format=cjs --minify --footer:js='module.exports = module.exports.default;' --outfile=api/index.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.693.0",
