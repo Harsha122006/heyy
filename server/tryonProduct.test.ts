@@ -34,3 +34,13 @@ it("normalizes shared Myntra product URLs without changing the product ID", () =
   ).toBe("https://www.myntra.com/shirts/jack-&-jones/style/24577032/buy");
   expect(() => productURL("https://example.test/")).toThrow();
 });
+it("picks embedded assets by exact Myntra style ID", () => {
+  const pic =
+    "https://assets.myntassets.com/v1/assets/images/24577032/2023/shirt.jpg";
+  expect(
+    candidates(
+      JSON.stringify([pic.replace("24577032", "245770321"), pic]),
+      new URL("https://www.myntra.com/shirts/brand/item/24577032/buy")
+    )
+  ).toEqual([pic]);
+});

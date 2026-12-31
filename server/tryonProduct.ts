@@ -26,8 +26,6 @@ async function read(url: URL, image: boolean, signal: AbortSignal) {
       redirect: "manual",
       signal,
       headers: {
-        "user-agent": "FitCheck/1.0 (+https://heyy-theta.vercel.app/try-on)",
-        "accept-language": "en-IN,en;q=0.9",
         accept: image ? "image/webp,image/jpeg,image/png" : "text/html",
       },
     });
@@ -90,6 +88,19 @@ export function candidates(html: string, url: URL) {
       for (const p of [].concat(obj?.["@graph"] || obj) as any[])
         if (p?.["@type"] === "Product") add(p.image);
     } catch {}
+  }
+  // Match only assets carrying this product's ID, never recommendations.
+  const id = url.pathname.match(/\/(\d+)\/buy\/?$/)?.[1];
+  if (id && /(^|\.)myntra\.com$/.test(url.hostname)) {
+    const decoded = html.replace(/\\u002[fF]|\\\//g, "/");
+    for (const [asset] of Array.from(
+      decoded.matchAll(
+        /https:\/\/assets\.myntassets\.com\/[a-zA-Z0-9_.,%/-]{10,650}\.(?:jpg|jpeg|png|webp)/gi
+      )
+    )) {
+      if (asset.includes("/images/" + id + "/")) add(asset);
+      if (links.size >= 3) break;
+    }
   }
   return Array.from(links).slice(0, 3);
 }

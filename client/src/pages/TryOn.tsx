@@ -159,7 +159,7 @@ export default function TryOn() {
     } catch {
       if (lookup.current === ctrl)
         setNotice(
-          "We couldn’t load this item. Paste a screenshot here or upload one below."
+          "No preview from this store. Copy the product image and paste it here, or upload a screenshot below."
         );
     } finally {
       clearTimeout(timer);
@@ -453,12 +453,14 @@ export default function TryOn() {
                         placeholder="Paste product or image link"
                         aria-label="Product URL"
                         value={url}
+                        onFocus={e => e.currentTarget.select()}
                         onChange={e => {
                           cancelLookup();
                           U(e.target.value);
                         }}
                         onKeyDown={e => {
-                          if (e.key === "Enter" && url.trim()) extract();
+                          if (e.key === "Enter" && url.trim() && !loading)
+                            extract();
                         }}
                       />
                       {loading ? (
@@ -481,7 +483,7 @@ export default function TryOn() {
                       {loading
                         ? "Finding your garment…"
                         : notice ||
-                          "Paste a store link to preview the item automatically."}
+                          "Paste a product link, image address or screenshot."}
                     </small>
                     {notice && (
                       <div style={{ marginTop: 12 }}>{file(false)}</div>
