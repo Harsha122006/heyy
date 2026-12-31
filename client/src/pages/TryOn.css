@@ -1,0 +1,388 @@
+.virtual-entry,
+.vt header a,
+.vt-actions > *,
+.vt-tabs button,
+.vt-primary,
+.vt-url button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.virtual-entry {
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+  color: inherit;
+  border: 1px solid currentColor;
+  border-radius: 24px;
+  padding: 8px 13px;
+}
+.vt {
+  --ink: #192741;
+  --blue: #375f9e;
+  --line: #d0d9e5;
+  color: var(--ink);
+  background: #f4f6fa;
+  min-height: 100dvh;
+  font:
+    15px/1.5 system-ui,
+    sans-serif;
+  letter-spacing: -0.02em;
+}
+.vt header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--blue);
+  color: white;
+  padding: 0 5vw;
+  height: 64px;
+}
+.vt header a {
+  font-weight: 750;
+  font-size: 19px;
+  letter-spacing: -0.06em;
+}
+.vt header span,
+.vt-scene strong {
+  font: 600 11px monospace;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+.vt main {
+  max-width: 1080px;
+  margin: auto;
+  padding: 38px 24px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6%;
+  align-items: start;
+}
+.vt-scene {
+  border-radius: 26px;
+  background: #e4e8ef;
+  overflow: hidden;
+  position: sticky;
+  top: 16px;
+  height: min(82vh, 750px);
+  display: grid;
+  place-items: center;
+}
+.vt-scene > img:first-child {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.vt-scene strong,
+.vt-switch,
+.vt-patch {
+  position: absolute;
+  background: #ffffffed;
+  box-shadow: 0 3px 20px #10234115;
+  border-radius: 24px;
+  padding: 9px 14px;
+}
+.vt-scene strong {
+  left: 16px;
+  top: 16px;
+}
+.vt-patch {
+  bottom: 78px;
+  right: 16px;
+  width: 21%;
+  padding: 4px;
+  border-radius: 16px;
+}
+.vt-switch {
+  bottom: 18px;
+  padding: 4px;
+  display: flex;
+}
+.vt-switch button {
+  border-radius: 22px;
+  padding: 8px 20px;
+  font-size: 13px;
+}
+.vt button,
+.vt a,
+.vt-drop {
+  cursor: pointer;
+  font-weight: 600;
+}
+.vt button:disabled,
+.vt fieldset:disabled button {
+  cursor: default;
+  opacity: 0.55;
+}
+.vt fieldset:disabled {
+  pointer-events: none;
+}
+.vt button:hover:not(:disabled),
+.vt a:hover,
+.virtual-entry:hover {
+  filter: brightness(0.92);
+}
+.vt h1 {
+  font-size: clamp(36px, 4vw, 54px);
+  letter-spacing: -0.07em;
+  font-weight: 650;
+  line-height: 1.08;
+  margin: 4px 0 8px;
+}
+.vt p {
+  color: #55647b;
+  margin-bottom: 18px;
+}
+.vt h2 {
+  font-weight: 660;
+  margin: 17px 0 9px;
+  font-size: 17px;
+  letter-spacing: -0.04em;
+}
+.vt small,
+.vt-consent,
+.vt-choices {
+  display: block;
+  color: #53637b;
+  font-size: 12px;
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+.vt section > small {
+  text-align: center;
+  margin-top: 15px;
+}
+.vt-drop,
+.vt-url,
+.vt-actions > * {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: white;
+  border: 1px dashed #a4b4cd;
+  padding: 14px 17px;
+  border-radius: 16px;
+  position: relative;
+}
+.vt-drop:hover,
+.vt-drop:focus-within {
+  border-color: var(--blue);
+  background: #eef4ff;
+}
+.vt-drop input {
+  cursor: pointer;
+  opacity: 0;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.vt-drop img,
+.vt-choices img {
+  width: 60px;
+  height: 68px;
+  object-fit: contain;
+  border-radius: 7px;
+  background: #edf0f4;
+}
+.vt-drop small {
+  font-weight: 400;
+  margin-top: 2px;
+}
+.vt-tabs,
+.vt-actions,
+.vt-fields,
+.vt-choices {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0;
+  align-items: center;
+}
+.vt-actions > *,
+.vt-tabs button,
+.vt-fields label {
+  flex: 1;
+  min-width: 0;
+}
+.vt-actions > *,
+.vt-tabs button,
+.vt-fields select {
+  font-size: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+  padding: 11px 6px;
+}
+.vt [aria-pressed="true"] {
+  background: var(--ink);
+  color: white;
+  border-color: var(--ink);
+}
+.vt-choices button {
+  padding: 3px;
+  border-radius: 10px;
+  flex: none;
+}
+.vt-url {
+  border-style: solid;
+  margin-bottom: 6px;
+}
+.vt-url input {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+}
+.vt-url button,
+.vt-demo,
+.vt p button {
+  color: var(--blue);
+}
+.vt-fields label {
+  font-size: 12px;
+  color: #54627b;
+}
+.vt-fields select {
+  display: block;
+  width: 100%;
+  font-size: 13px;
+  color: var(--ink);
+  margin-top: 4px;
+}
+.vt-consent {
+  display: flex;
+  gap: 10px;
+  margin: 18px 0;
+  cursor: pointer;
+}
+.vt-consent input {
+  flex: none;
+  margin-top: 2px;
+  width: 17px;
+  height: 17px;
+  accent-color: var(--blue);
+}
+.vt-primary {
+  background: var(--blue);
+  color: white;
+  border-radius: 16px;
+  width: 100%;
+  height: 54px;
+  font-size: 16px;
+}
+.vt-demo {
+  display: block;
+  margin: 12px auto;
+  font-size: 14px;
+}
+.vt-veil {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 12px;
+  background: #142037bd;
+  color: white;
+  backdrop-filter: blur(6px);
+}
+.vt-veil button {
+  border: 1px solid;
+  padding: 8px 20px;
+  border-radius: 24px;
+}
+.vt-error,
+.vt-report {
+  margin: 16px 0;
+  padding: 18px;
+  background: white;
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+}
+.vt-report h2 {
+  color: var(--blue);
+  margin-top: 0;
+  font-size: 22px;
+}
+.vt-report p {
+  margin: 12px 0;
+}
+.vt-error {
+  color: #9c3026;
+  background: #fff0ec;
+}
+@media (max-width: 760px) {
+  .virtual-entry {
+    font-size: 11px;
+    padding: 8px;
+    gap: 4px;
+  }
+  .vt header {
+    height: 54px;
+    padding: 0 16px;
+  }
+  .vt header span {
+    font-size: 9px;
+    letter-spacing: 0.05em;
+  }
+  .vt main {
+    display: flex;
+    flex-direction: column;
+    max-width: 520px;
+    padding: 16px;
+    gap: 18px;
+  }
+  .vt-scene,
+  .vt section {
+    width: 100%;
+    position: relative;
+    top: auto;
+  }
+  .vt-scene {
+    height: clamp(255px, 41svh, 420px);
+    border-radius: 18px;
+  }
+  .vt-scene strong {
+    left: 8px;
+    top: 8px;
+    font-size: 9px;
+    padding: 7px 10px;
+  }
+  .vt-switch {
+    bottom: 9px;
+  }
+  .vt-patch {
+    bottom: 12px;
+    right: 9px;
+    width: 17%;
+  }
+  .vt h1 {
+    font-size: 35px;
+  }
+  .vt h2 {
+    margin-top: 13px;
+  }
+  .vt p {
+    margin-bottom: 12px;
+  }
+  .vt-fields {
+    flex-wrap: wrap;
+  }
+  .vt-fields label {
+    flex-basis: 30%;
+  }
+  .vt-fields select {
+    font-size: 12px;
+  }
+}
+@media (max-width: 370px) {
+  .virtual-entry svg,
+  .vt header span {
+    display: none;
+  }
+  .vt-fields label {
+    flex-basis: 44%;
+  }
+}

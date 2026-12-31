@@ -9,12 +9,14 @@ import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import Home from "./pages/Home";
+import TryOn from "./pages/TryOn";
 import SignIn from "./pages/SignIn";
 
 function Router() {
   // make sure to consider if you need authentication for certain routes
   return (
     <Switch>
+      <Route path="/try-on" component={TryOn} />
       <Route path="/" component={Home} />
       <Route path="/signin" component={SignIn} />
       <Route path="/404" component={NotFound} />
