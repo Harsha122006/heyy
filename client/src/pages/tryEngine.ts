@@ -29,10 +29,18 @@ export async function photo(blob: Blob) {
 export class TryError extends Error {}
 export function failure(detail: unknown, code = 0) {
   const msg = String(detail ?? "");
-  if (/quota|gpu time|daily limit/i.test(msg))
+  if (/quota|daily limit|gpu time (?:limit|exceeded)/i.test(msg)) {
+    const wait = msg
+      .match(
+        /(?:retry|try again|resets?) in\s+((?:\d{1,3}\s*(?:hours?|minutes?|seconds?|[hms])\s*){1,3})\b/i
+      )?.[1]
+      ?.trim();
     return new TryError(
-      "The provider’s free GPU quota has been reached. Try again after it resets."
+      "The provider’s free GPU quota has been reached. " +
+        (wait ? "Try again in " + wait + "." : "Try again after it resets.") +
+        " Your photos are still selected in this tab."
     );
+  }
   if (
     code === 429 ||
     /queue_full|rate limit|too many requests|queue is full/i.test(msg)
@@ -165,7 +173,7 @@ export async function finish(
 async function getFunction(signal: AbortSignal) {
   try {
     const res = await fetch(new URL("/config", base), {
-      signal: AbortSignal.any([signal, AbortSignal.timeout(4500)]),
+      signal: AbortSignal.any([signal, AbortSignal.timeout(14000)]),
       credentials: "omit",
       referrerPolicy: "no-referrer",
       redirect: "error",

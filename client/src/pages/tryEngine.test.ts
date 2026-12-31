@@ -81,3 +81,10 @@ it("respects cancellation and terminal errors", async () => {
     readEvents(new Response("event: error\ndata: null\n"), "abc", vi.fn())
   ).rejects.toBeInstanceOf(TryError);
 });
+it("only displays the retry duration supplied by the provider", () => {
+  const error = failure(
+    "ZeroGPU quota exceeded. Retry in 2h 15m 30s. Private information"
+  );
+  expect(error.message).toContain("2h 15m 30s");
+  expect(error.message).not.toContain("Private");
+});
