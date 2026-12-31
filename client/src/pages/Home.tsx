@@ -842,7 +842,6 @@ export default function Home() {
           <button className={stage === "history" ? "is-active" : ""} onClick={() => { setSelectedHistoryId(null); setStage("history"); }}>Archive <span className="nav-count">{visibleHistory.length}</span></button>
         </nav>}
         <div className="topbar-tools">
-          {stage === "home" && <a className="virtual-entry" href="/try-on"><Sparkles size={14}/> Virtual Try-On</a>}
           {!user && <button className="topbar-new-fit" onClick={() => startLogin()}><LogIn size={14} /> Sign in</button>}
           {user && <button className="account-button" onClick={(event) => { event.stopPropagation(); setMenuOpen(true); }} aria-label="Open account menu"><span>{(user.name || "U").slice(0, 1).toUpperCase()}</span></button>}
           {user && stage !== "home" && <button className="topbar-new-fit" onClick={() => setStage("preview")}><ImagePlus size={14} /> New fit</button>}
