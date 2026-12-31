@@ -1,8 +1,9 @@
 import type { Express } from "express";
 
 const shops =
-  "amazon.in amazon.com amzn.in amzn.to myntra.com flipkart.com fkrt.it ajio.com meesho.com hm.com zara.com uniqlo.com snitch.co.in bewakoof.com levi.com westside.com urbanic.com mango.com marksandspencer.in thesouledstore.com"
-    .split(" ");
+  "amazon.in amazon.com amzn.in amzn.to myntra.com flipkart.com fkrt.it ajio.com meesho.com hm.com zara.com uniqlo.com snitch.co.in bewakoof.com levi.com westside.com urbanic.com mango.com marksandspencer.in thesouledstore.com".split(
+    " "
+  );
 const cdns =
   "m.media-amazon.com images-na.ssl-images-amazon.com assets.myntassets.com rukminim1.flixcart.com rukminim2.flixcart.com assets.ajio.com images.meesho.com image.hm.com static.zara.net image.uniqlo.com cdn.shopify.com images.bewakoof.com shop.mango.com cdn-images.thesouledstore.com".split(
     " "
@@ -25,6 +26,8 @@ async function read(url: URL, image: boolean, signal: AbortSignal) {
       redirect: "manual",
       signal,
       headers: {
+        "user-agent": "FitCheck/1.0 (+https://heyy-theta.vercel.app/try-on)",
+        "accept-language": "en-IN,en;q=0.9",
         accept: image ? "image/webp,image/jpeg,image/png" : "text/html",
       },
     });
@@ -77,9 +80,11 @@ export function candidates(html: string, url: URL) {
     )
       add(tag.match(/\bcontent\s*=\s*["']([^"']+)/i)?.[1]);
   }
-  for (const [, body] of Array.from(html.matchAll(
-    /<script\b[^>]{0,500}application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi
-  ))) {
+  for (const [, body] of Array.from(
+    html.matchAll(
+      /<script\b[^>]{0,500}application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi
+    )
+  )) {
     try {
       const obj = JSON.parse(body);
       for (const p of [].concat(obj?.["@graph"] || obj) as any[])
@@ -88,37 +93,60 @@ export function candidates(html: string, url: URL) {
   }
   return Array.from(links).slice(0, 3);
 }
+export function productURL(input: string) {
+  const raw = input.trim().match(/https?:\/\/[^\s<>"]+/i)?.[0] || input.trim();
+  const u = new URL(
+    (/^https?:/i.test(raw) ? raw : "https://" + raw).replace(/[.,)]+$/, "")
+  );
+  if (u.protocol === "http:") u.protocol = "https:";
+  if (!permitted(u, true)) throw Error();
+  u.hash = "";
+  if (/(^|\.)myntra\.com$/.test(u.hostname)) {
+    u.pathname = u.pathname.replace(/^\/mailers\//i, "/");
+    if (/\/\d+\/buy\/?$/i.test(u.pathname)) u.search = "";
+  }
+  return u;
+}
 export function registerTryOn(app: Express) {
   app.post("/api/try-on/product", async (req, res) => {
     res.set("Cache-Control", "no-store");
+    let stage = "link";
     try {
       if (!req.is("application/json") || typeof req.body?.url !== "string")
         throw Error();
-      const signal = AbortSignal.timeout(11000);
-      const page = await read(new URL(req.body.url), false, signal);
-      const html = page.bytes.toString();
-      const title = html.match(/<title[^>]*>([^<]{1,250})</i)?.[1] || "";
-      const images: string[] = [];
-      let total = 0;
-      for (const link of candidates(html, page.url)) {
-        try {
+      const u = productURL(req.body.url);
+      const signal = AbortSignal.timeout(8500);
+      let links = [u.href],
+        title = "";
+      if (
+        !cdns.includes(u.hostname) &&
+        !/[.](png|jpe?g|webp)$/i.test(u.pathname)
+      ) {
+        stage = "store";
+        const page = await read(u, false, signal);
+        const html = page.bytes.toString();
+        title = html.match(/<title[^>]*>([^<]{1,250})</i)?.[1] || "";
+        stage = "metadata";
+        links = candidates(html, page.url);
+        if (!links.length) throw Error();
+        links.sort(
+          (a, b) =>
+            Number(a.includes("h_200,w_200")) -
+            Number(b.includes("h_200,w_200"))
+        );
+      }
+      stage = "image";
+      const first = await Promise.any(
+        links.slice(0, 3).map(async (link, index) => {
+          if (index) await new Promise(done => setTimeout(done, index * 450));
           const { bytes, type } = await read(new URL(link), true, signal);
-          if (total + bytes.length > 2400000) break;
-          images.push("data:" + type + ";base64," + bytes.toString("base64"));
-          total += bytes.length;
-          if (images.length === 2) break;
-        } catch {}
-      }
-      if (images.length) {
-        res.json({ images, title });
-        return;
-      }
-    } catch {}
-    res
-      .status(422)
-      .json({
-        error:
-          "We couldn’t read this store’s product image. Upload a cropped screenshot instead.",
-      });
+          return "data:" + type + ";base64," + bytes.toString("base64");
+        })
+      );
+      res.json({ images: [first], title });
+      return;
+    } catch {
+      res.status(422).json({ stage });
+    }
   });
 }

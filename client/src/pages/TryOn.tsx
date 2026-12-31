@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -37,12 +37,51 @@ export default function TryOn() {
     [previous, V] = useState(""),
     [layer, A] = useState(false);
   const [occasion, T] = useState("Casual");
+  const [steps, setSteps] = useState(20),
+    [progress, setProgress] = useState(""),
+    [elapsed, tick] = useState(0);
+  const lookup = useRef<AbortController | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [notice, setNotice] = useState("");
   const prior = useRef({ item: "", kind: "", mode: "", base: "" });
   const stop = useRef<AbortController | null>(null);
   const rate = trpc.fitCheck.analyze.useMutation();
   const d = rate.data;
-  const lock = !!busy || rate.isPending;
+  const lock = !!busy;
   const scene = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (busy !== "Dressing your photo") return;
+    const start = Date.now();
+    const id = setInterval(
+      () => tick(Math.floor((Date.now() - start) / 1000)),
+      1000
+    );
+    return () => clearInterval(id);
+  }, [busy]);
+  useEffect(() => {
+    if (!link || !url.trim()) return;
+    const id = setTimeout(() => extract(), 450);
+    return () => clearTimeout(id);
+  }, [link, url]);
+  useEffect(() => {
+    function paste(e: ClipboardEvent) {
+      if (lock || result) return;
+      const file = e.clipboardData?.files[0];
+      if (file?.type.startsWith("image/")) {
+        e.preventDefault();
+        cancelLookup();
+        void upload(file, false);
+      }
+    }
+    window.addEventListener("paste", paste);
+    return () => window.removeEventListener("paste", paste);
+  });
+  function cancelLookup() {
+    lookup.current?.abort();
+    lookup.current = null;
+    setLoading(false);
+    setNotice("");
+  }
   function clear() {
     R("");
     B(false);
@@ -50,6 +89,8 @@ export default function TryOn() {
     rate.reset();
   }
   function reset() {
+    cancelLookup();
+    setSteps(20);
     clear();
     P("");
     I("");
@@ -63,6 +104,7 @@ export default function TryOn() {
     M("model");
   }
   async function upload(a: File, isPerson: boolean) {
+    if (!isPerson) cancelLookup();
     W("Preparing photo");
     E("");
     try {
@@ -84,20 +126,25 @@ export default function TryOn() {
     }
   }
   async function extract() {
-    W("Finding product");
+    cancelLookup();
+    const ctrl = new AbortController();
+    lookup.current = ctrl;
+    setLoading(true);
+    const timer = setTimeout(() => ctrl.abort(), 12000);
     E("");
     try {
       const r = await fetch("/api/try-on/product", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ url: url.trim() }),
-        signal: AbortSignal.timeout(15000),
+        signal: ctrl.signal,
       });
       if (!r.ok) throw Error();
       const { images, title } = await r.json();
       const list = await Promise.all(
         images.map(async (s: string) => photo(await (await fetch(s)).blob()))
       );
+      if (ctrl.signal.aborted || lookup.current !== ctrl) return;
       clear();
       I(list[0]);
       C(list);
@@ -110,12 +157,16 @@ export default function TryOn() {
             : "tops"
       );
     } catch {
-      L(false);
-      E(
-        "This store didn’t return a usable image. Upload a screenshot cropped to the garment."
-      );
+      if (lookup.current === ctrl)
+        setNotice(
+          "We couldn’t load this item. Paste a screenshot here or upload one below."
+        );
     } finally {
-      W("");
+      clearTimeout(timer);
+      if (lookup.current === ctrl) {
+        setLoading(false);
+        lookup.current = null;
+      }
     }
   }
   function score(src: string) {
@@ -125,6 +176,8 @@ export default function TryOn() {
     const ctrl = new AbortController();
     stop.current = ctrl;
     const timer = setTimeout(() => ctrl.abort(), 210000);
+    tick(0);
+    setProgress("Sending photos…");
     W("Dressing your photo");
     E("");
     B(false);
@@ -135,7 +188,9 @@ export default function TryOn() {
         item,
         kind,
         mode,
-        ctrl.signal
+        ctrl.signal,
+        steps,
+        setProgress
       );
       if (ctrl.signal.aborted) throw Error();
       R(next);
@@ -254,7 +309,11 @@ export default function TryOn() {
           {busy === "Dressing your photo" && (
             <div className="vt-veil">
               <LoaderCircle className="animate-spin" />
-              <b>Trying it on…</b>Shared queue · Allow a few minutes
+              <b role="status">{progress}</b>
+              <span>{elapsed}s elapsed</span>
+              {elapsed >= 30 && (
+                <span>The shared queue is busy. Stay on this page.</span>
+              )}
               <button onClick={() => stop.current?.abort()}>Cancel</button>
             </div>
           )}
@@ -375,6 +434,8 @@ export default function TryOn() {
                       key={v}
                       aria-pressed={link === !!i}
                       onClick={() => {
+                        cancelLookup();
+                        U("");
                         L(!!i);
                         E("");
                       }}
@@ -389,22 +450,42 @@ export default function TryOn() {
                     <div className="vt-url">
                       <input
                         type="url"
-                        placeholder="https://…"
+                        placeholder="Paste product or image link"
                         aria-label="Product URL"
                         value={url}
-                        onChange={e => U(e.target.value)}
+                        onChange={e => {
+                          cancelLookup();
+                          U(e.target.value);
+                        }}
                         onKeyDown={e => {
                           if (e.key === "Enter" && url.trim()) extract();
                         }}
                       />
-                      <button disabled={!url.trim()} onClick={extract}>
-                        Find image <ArrowRight size={16} />
-                      </button>
+                      {loading ? (
+                        <LoaderCircle size={18} className="animate-spin" />
+                      ) : (
+                        url && (
+                          <button
+                            aria-label="Clear link"
+                            onClick={() => {
+                              cancelLookup();
+                              U("");
+                            }}
+                          >
+                            Clear
+                          </button>
+                        )
+                      )}
                     </div>
-                    <small>
-                      Use a public product page from stores like UNIQLO, Myntra
-                      or Amazon. Some stores block previews.
+                    <small role="status">
+                      {loading
+                        ? "Finding your garment…"
+                        : notice ||
+                          "Paste a store link to preview the item automatically."}
                     </small>
+                    {notice && (
+                      <div style={{ marginTop: 12 }}>{file(false)}</div>
+                    )}
                   </>
                 ) : (
                   <>
@@ -457,6 +538,20 @@ export default function TryOn() {
                     </div>
                   </>
                 )}
+                <div className="vt-tabs" aria-label="Generation mode">
+                  <button
+                    aria-pressed={steps === 20}
+                    onClick={() => setSteps(20)}
+                  >
+                    Quick
+                  </button>
+                  <button
+                    aria-pressed={steps === 50}
+                    onClick={() => setSteps(50)}
+                  >
+                    High detail
+                  </button>
+                </div>
                 <label className="vt-consent">
                   <input
                     type="checkbox"
@@ -469,10 +564,21 @@ export default function TryOn() {
                 </label>
                 <button
                   className="vt-primary"
-                  disabled={!person || !item || !ok || link}
-                  onClick={generate}
+                  disabled={
+                    link ? loading || !url.trim() : !person || !item || !ok
+                  }
+                  onClick={link ? extract : generate}
                 >
-                  {busy ? (
+                  {link ? (
+                    <>
+                      {loading
+                        ? "Finding garment…"
+                        : notice
+                          ? "Retry link"
+                          : "Preview garment"}
+                      <ArrowRight size={16} />
+                    </>
+                  ) : busy ? (
                     <>
                       <LoaderCircle className="animate-spin" size={18} />
                       {busy}
@@ -484,7 +590,7 @@ export default function TryOn() {
                     </>
                   )}
                 </button>
-                {!person && !item && (
+                {!person && !item && !link && (
                   <button
                     className="vt-demo"
                     onClick={() => {
@@ -511,10 +617,7 @@ export default function TryOn() {
               {error}
             </div>
           )}
-          <small>
-            AI styling preview only. Faces, garment details and fit may vary.
-            Shared service availability is limited.
-          </small>
+          <small>AI preview · Details and fit may vary.</small>
         </section>
       </main>
     </div>

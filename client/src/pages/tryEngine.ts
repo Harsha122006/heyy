@@ -31,7 +31,9 @@ export async function tryItem(
   item: string,
   kind: string,
   mode: string,
-  signal: AbortSignal
+  signal: AbortSignal,
+  steps: number,
+  status: (message: string) => void
 ) {
   async function send(path: string, opts: RequestInit = {}) {
     const res = await fetch(base + path, {
@@ -58,11 +60,12 @@ export async function tryItem(
     ...paths.map(path => ({ path, meta: { _type: "gradio.FileData" } })),
     kind,
     mode,
-    50,
+    steps,
     1.5,
     Math.floor(Math.random() * 100000),
     true,
   ];
+  status("Joining the fitting queue…");
   const { event_id } = await (
     await send("/call/try_on", {
       method: "POST",
@@ -71,10 +74,12 @@ export async function tryItem(
     })
   ).json();
   if (!/^[a-z0-9]+$/i.test(event_id)) throw Error();
+  status("Waiting for your look…");
   const s = await (await send("/call/try_on/" + event_id)).text();
   const raw = s.match(/event: complete\s+data: ([^\n]+)/)?.[1];
   if (!raw) throw Error();
   const url = JSON.parse(raw)[0].url;
   if (!url.startsWith(base + "/file=/tmp/gradio/")) throw Error();
+  status("Finishing your photo…");
   return photo(await (await send(url.slice(base.length))).blob());
 }

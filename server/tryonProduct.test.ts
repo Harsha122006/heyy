@@ -25,3 +25,12 @@ it("extracts product references and drops unknown image destinations", () => {
     "https://www.uniqlo.com/two.jpg",
   ]);
 });
+import { productURL } from "./tryonProduct";
+it("normalizes shared Myntra product URLs without changing the product ID", () => {
+  expect(
+    productURL(
+      "Check this out https://www.myntra.com/mailers/shirts/jack-&-jones/style/24577032/buy?utm_source=share on Myntra"
+    ).href
+  ).toBe("https://www.myntra.com/shirts/jack-&-jones/style/24577032/buy");
+  expect(() => productURL("https://example.test/")).toThrow();
+});
