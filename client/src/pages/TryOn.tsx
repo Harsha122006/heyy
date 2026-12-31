@@ -11,7 +11,7 @@ import {
   Plus,
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
-import { photo, tryItem } from "./tryEngine";
+import { photo, tryItem, finish, TryError } from "./tryEngine";
 import "./TryOn.css";
 
 const sample = "/fitcheck/frame-02.jpg";
@@ -44,6 +44,7 @@ export default function TryOn() {
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState("");
   const prior = useRef({ item: "", kind: "", mode: "", base: "" });
+  const [download, setDownload] = useState("");
   const stop = useRef<AbortController | null>(null);
   const rate = trpc.fitCheck.analyze.useMutation();
   const d = rate.data;
@@ -83,6 +84,7 @@ export default function TryOn() {
     setNotice("");
   }
   function clear() {
+    setDownload("");
     R("");
     B(false);
     E("");
@@ -172,10 +174,12 @@ export default function TryOn() {
   function score(src: string) {
     rate.mutate({ imageDataUrl: src, occasion });
   }
-  async function generate() {
+  async function generate(resume = false) {
+    if (stop.current) return;
+    if (!resume) setDownload("");
     const ctrl = new AbortController();
     stop.current = ctrl;
-    const timer = setTimeout(() => ctrl.abort(), 210000);
+    const timer = setTimeout(() => ctrl.abort("timeout"), 210000);
     tick(0);
     setProgress("Sending photos…");
     W("Dressing your photo");
@@ -183,24 +187,34 @@ export default function TryOn() {
     B(false);
     scene.current?.scrollIntoView({ block: "nearest" });
     try {
-      const next = await tryItem(
-        layer ? previous : person,
-        item,
-        kind,
-        mode,
-        ctrl.signal,
-        steps,
-        setProgress
-      );
+      const path = resume
+        ? download
+        : await tryItem(
+            layer ? previous : person,
+            item,
+            kind,
+            mode,
+            ctrl.signal,
+            steps,
+            setProgress
+          );
       if (ctrl.signal.aborted) throw Error();
+      setDownload(path);
+      const next = await finish(path, ctrl.signal, setProgress);
+      if (ctrl.signal.aborted) throw Error();
+      setDownload("");
       R(next);
       B(false);
       score(next);
-    } catch {
+    } catch (e) {
       E(
         ctrl.signal.aborted
-          ? "Stopped waiting. The provider may still finish the request."
-          : "The shared try-on service couldn’t finish. Check the photos or try again later."
+          ? ctrl.signal.reason === "timeout"
+            ? "The request timed out. Your photos are still selected."
+            : "Stopped waiting. The provider may still finish the request."
+          : e instanceof TryError
+            ? e.message
+            : "Connection lost. Your photos are still selected."
       );
     } finally {
       clearTimeout(timer);
@@ -311,9 +325,7 @@ export default function TryOn() {
               <LoaderCircle className="animate-spin" />
               <b role="status">{progress}</b>
               <span>{elapsed}s elapsed</span>
-              {elapsed >= 30 && (
-                <span>The shared queue is busy. Stay on this page.</span>
-              )}
+              {elapsed >= 30 && <span>Keep this tab open while we wait.</span>}
               <button onClick={() => stop.current?.abort()}>Cancel</button>
             </div>
           )}
@@ -356,7 +368,7 @@ export default function TryOn() {
                 )}
               </div>
               <fieldset disabled={lock}>
-                <button className="vt-primary" onClick={generate}>
+                <button className="vt-primary" onClick={() => generate()}>
                   <Sparkles size={17} />
                   Regenerate
                 </button>
@@ -569,7 +581,7 @@ export default function TryOn() {
                   disabled={
                     link ? loading || !url.trim() : !person || !item || !ok
                   }
-                  onClick={link ? extract : generate}
+                  onClick={link ? extract : () => generate()}
                 >
                   {link ? (
                     <>
@@ -617,6 +629,15 @@ export default function TryOn() {
               ref={el => el?.scrollIntoView({ block: "nearest" })}
             >
               {error}
+              {download && !busy && (
+                <button
+                  className="vt-primary"
+                  style={{ marginTop: 12 }}
+                  onClick={() => generate(true)}
+                >
+                  Retry download
+                </button>
+              )}
             </div>
           )}
           <small>AI preview · Details and fit may vary.</small>
